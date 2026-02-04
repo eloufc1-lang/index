@@ -1,0 +1,104 @@
+<script>
+const URL = "https://script.google.com/macros/s/AKfycbxeXdQlRX1SK8i-g_EcGOCTxrAXdSEMZXWR1qzkKM6VJjQuzfWNcTnTW1UiAZ2OK-zUSg/exec";
+
+/* ===== USUÁRIOS (LOCAL STORAGE) ===== */
+
+const usuarios = [
+  { user: "admin", pass: "1234", perfil: "admin", nome: "Coordenação" }
+];
+
+let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [
+  { user: "admin", pass: "1234", perfil: "admin", nome: "Coordenação" }
+];/
+
+let usuarioLogado = null;
+
+/* ===== LOGIN ===== */
+function fazerLogin() {
+  const u = login.value.trim();
+  const s = senha.value.trim();
+
+  const encontrado = usuarios.find(x => x.user === u && x.pass === s);
+
+  if (!encontrado) {
+    alert("Usuário ou senha incorretos");
+    return;
+  }
+
+  usuarioLogado = encontrado;
+  sessionStorage.setItem("usuario", JSON.stringify(encontrado));
+  mostrarSistema();
+}
+
+function mostrarSistema() {
+  loginBox.classList.add("hidden");
+  sistema.classList.remove("hidden");
+
+  usuarioLogado = JSON.parse(sessionStorage.getItem("usuario"));
+
+  if (usuarioLogado.perfil === "admin") {
+    adminArea.classList.remove("hidden");
+  } else {
+    professor.value = usuarioLogado.nome;
+    professor.disabled = true;
+  }
+
+  carregarFaltas();
+}
+
+function logout() {
+  sessionStorage.clear();
+  location.reload();
+}
+
+if (sessionStorage.getItem("usuario")) {
+  mostrarSistema();
+}
+
+/* ===== REGISTRAR FALTA ===== */
+formFalta.addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  const dados = {
+    professor: professor.value,
+    disciplina: disciplina.value,
+    dataFalta: dataFalta.value,
+    motivo: motivo.value,
+    substituto: substituto.value
+  };
+
+  fetch(URL, {
+    method: "POST",
+    body: JSON.stringify(dados)
+  })
+  .then(() => {
+    alert("Falta registrada com sucesso!");
+    this.reset();
+    if (usuarioLogado.perfil === "professor") {
+      professor.value = usuarioLogado.nome;
+    }
+    carregarFaltas();
+  });
+});
+
+/* ===== LISTAR FALTAS ===== */
+function carregarFaltas() {
+  fetch(URL)
+    .then(res => res.json())
+    .then(dados => {
+      listaFaltas.innerHTML = "";
+      dados.forEach(item => {
+        listaFaltas.innerHTML += `
+          <tr>
+            <td>${item.professor}</td>
+            <td>${item.disciplina}</td>
+            <td>${item.dataFalta}</td>
+            <td>${item.motivo}</td>
+            <td>${item.substituto}</td>
+          </tr>
+        `;
+      });
+    });
+}
+
+/* ===== ADMIN: CRIAR USUÁRIO (AGO*
